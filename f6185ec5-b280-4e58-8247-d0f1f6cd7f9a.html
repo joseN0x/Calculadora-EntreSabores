@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta http-equiv="content-type" content="text/html; charset=utf-8"/>
+	<title></title>
+	<meta name="generator" content="LibreOffice 24.8.1.2 (Linux)"/>
+	<meta name="created" content="00:00:00"/>
+	<meta name="changed" content="00:00:00"/>
+	<style type="text/css">
+		@page { size: 8.27in 11.69in; margin: 0.79in }
+		p { line-height: 115%; margin-bottom: 0.1in; background: transparent }
+		pre { background: transparent }
+		pre.western { font-family: "Liberation Mono", monospace; font-size: 10pt }
+		pre.cjk { font-family: "NSimSun", monospace; font-size: 10pt }
+		pre.ctl { font-family: "Liberation Mono", monospace; font-size: 10pt }
+	</style>
+</head>
+<body lang="en-US" link="#000080" vlink="#800000" dir="ltr"><pre class="western">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;es&quot;&gt;
+&lt;head&gt;
+    &lt;meta charset=&quot;UTF-8&quot;&gt;
+    &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+    &lt;title&gt;Calculadora de Costos&lt;/title&gt;
+    &lt;style&gt;
+        :root { --primary: #e91e63; --bg: #f5f5f5; --card: #ffffff; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding-bottom: 80px; }
+        
+        /* Tarjetas */
+        .card { background: var(--card); border-radius: 15px; padding: 20px; margin-bottom: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        h2 { margin-top: 0; color: var(--primary); font-size: 1.2rem; }
+        
+        /* Inputs */
+        input, select { width: 100%; padding: 10px; margin: 5px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+        .row { display: flex; gap: 10px; }
+        .row input { flex: 1; }
+        
+        /* Botones */
+        button { background: var(--primary); color: white; border: none; padding: 12px; border-radius: 8px; cursor: pointer; width: 100%; font-weight: bold; margin-top: 10px; }
+        button.secondary { background: #333; }
+        button.delete { background: #ff4444; width: auto; padding: 5px 10px; font-size: 0.8rem; margin: 0; }
+
+        /* Lista de Ingredientes */
+        #lista-ingredientes div { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding: 10px 0; }
+        
+        /* Resultado Flotante */
+        .total-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #333; color: white; padding: 15px; text-align: center; border-radius: 20px 20px 0 0; box-shadow: 0 -4px 10px rgba(0,0,0,0.2); }
+        .total-price { font-size: 1.5rem; font-weight: bold; color: #4caf50; }
+    &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+
+&lt;div class=&quot;container&quot;&gt;
+    &lt;h1 style=&quot;text-align: center; color: #333;&quot;&gt;🍰 Mi Calculadora&lt;/h1&gt;
+
+    &lt;div class=&quot;card&quot;&gt;
+        &lt;h2&gt;1. Ingredientes&lt;/h2&gt;
+        &lt;input type=&quot;text&quot; id=&quot;nombre&quot; placeholder=&quot;Nombre (ej. Harina)&quot;&gt;
+        &lt;div class=&quot;row&quot;&gt;
+            &lt;input type=&quot;number&quot; id=&quot;precio_compra&quot; placeholder=&quot;$ Precio Paquete&quot;&gt;
+            &lt;input type=&quot;number&quot; id=&quot;cantidad_compra&quot; placeholder=&quot;Cant. Paquete (g/ml)&quot;&gt;
+        &lt;/div&gt;
+        &lt;input type=&quot;number&quot; id=&quot;cantidad_usada&quot; placeholder=&quot;Cantidad usada en receta (g/ml)&quot;&gt;
+        &lt;button onclick=&quot;agregarIngrediente()&quot;&gt;+ Agregar Ingrediente&lt;/button&gt;
+        
+        &lt;div id=&quot;lista-ingredientes&quot;&gt;&lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;card&quot;&gt;
+        &lt;h2&gt;2. Gastos Fijos y Ganancia&lt;/h2&gt;
+        &lt;label&gt;Costos Extra (Gas/Luz/Caja):&lt;/label&gt;
+        &lt;input type=&quot;number&quot; id=&quot;gastos_fijos&quot; value=&quot;0&quot; oninput=&quot;calcularTotal()&quot;&gt;
+        
+        &lt;label&gt;Margen de Ganancia (%):&lt;/label&gt;
+        &lt;input type=&quot;number&quot; id=&quot;margen&quot; value=&quot;30&quot; oninput=&quot;calcularTotal()&quot;&gt;
+    &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;total-bar&quot;&gt;
+    &lt;div&gt;Costo: &lt;span id=&quot;costo-total&quot;&gt;$0&lt;/span&gt; | Venta Sugerida:&lt;/div&gt;
+    &lt;div class=&quot;total-price&quot; id=&quot;precio-venta&quot;&gt;$0&lt;/div&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+    let ingredientes = [];
+
+    function agregarIngrediente() {
+        // Obtener valores
+        let nombre = document.getElementById('nombre').value;
+        let pCompra = parseFloat(document.getElementById('precio_compra').value);
+        let qCompra = parseFloat(document.getElementById('cantidad_compra').value);
+        let qUsada = parseFloat(document.getElementById('cantidad_usada').value);
+
+        if(!nombre || !pCompra || !qCompra || !qUsada) {
+            alert(&quot;Por favor completa todos los datos del ingrediente&quot;);
+            return;
+        }
+
+        // Regla de tres simple para el costo
+        let costoReal = (pCompra / qCompra) * qUsada;
+
+        ingredientes.push({ nombre, costo: costoReal });
+        
+        // Limpiar inputs
+        document.getElementById('nombre').value = '';
+        document.getElementById('cantidad_usada').value = '';
+        document.getElementById('nombre').focus();
+
+        renderizar();
+    }
+
+    function borrar(index) {
+        ingredientes.splice(index, 1);
+        renderizar();
+    }
+
+    function renderizar() {
+        let lista = document.getElementById('lista-ingredientes');
+        lista.innerHTML = '';
+        let sumaIngredientes = 0;
+
+        ingredientes.forEach((ing, index) =&gt; {
+            sumaIngredientes += ing.costo;
+            lista.innerHTML += `
+                &lt;div&gt;
+                    &lt;span&gt;${ing.nombre}&lt;/span&gt;
+                    &lt;b&gt;$${ing.costo.toFixed(2)}&lt;/b&gt;
+                    &lt;button class=&quot;delete&quot; onclick=&quot;borrar(${index})&quot;&gt;X&lt;/button&gt;
+                &lt;/div&gt;
+            `;
+        });
+
+        calcularTotal(sumaIngredientes);
+    }
+
+    function calcularTotal(subtotalIngredientes = null) {
+        // Si no pasamos el subtotal, lo recalculamos del array
+        if (subtotalIngredientes === null) {
+            subtotalIngredientes = ingredientes.reduce((acc, el) =&gt; acc + el.costo, 0);
+        }
+
+        let extras = parseFloat(document.getElementById('gastos_fijos').value) || 0;
+        let margen = parseFloat(document.getElementById('margen').value) || 0;
+
+        let costoTotal = subtotalIngredientes + extras;
+        // Fórmula de venta: Costo + (Costo * Porcentaje)
+        let precioVenta = costoTotal * (1 + (margen / 100));
+
+        document.getElementById('costo-total').innerText = '$' + costoTotal.toFixed(2);
+        document.getElementById('precio-venta').innerText = '$' + precioVenta.toFixed(2);
+    }
+&lt;/script&gt;
+
+&lt;/body&gt;
+&lt;/html&gt;</pre>
+</body>
+</html>
